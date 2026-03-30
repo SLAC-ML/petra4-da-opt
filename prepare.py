@@ -390,6 +390,44 @@ def make_generator_DA(npoints, amplitudes):
 
 
 # ============================================================================
+# Analysis Utilities
+# ============================================================================
+
+def make_fn_objs(fn_list, npoints, amplitudes, threshold=1.0):
+    """Convert [fn_chrom, fn_DA] into (fn_chrom, fn_DA_area).
+
+    fn_DA_area(X, threshold) computes DA area (mm^2) for each row of X:(n,2).
+    Used for analysis/verification.
+    """
+    fn_obj1 = fn_list[0]
+    _fn_DA = fn_list[1]
+
+    config_xy, grid_xy = build_radial_xy_grid(
+        npoints=npoints,
+        amplitudes=amplitudes,
+        shift_zero=1.0e-6,
+    )
+
+    def fn_obj2(X, threshold=threshold):
+        n = X.shape[0]
+        m = grid_xy.grid.shape[1]
+
+        _X = broadcast_concat(X, grid_xy.grid.T)
+        _Y = _fn_DA(_X)
+
+        Y = []
+        for i in range(n):
+            _b = get_boundary(_Y[i * m:(i + 1) * m], grid_xy, config_xy, threshold)
+            area = boundary_area(_b.T) * 1e6
+            Y.append(area)
+        Y = np.array(Y).reshape(-1, 1)
+
+        return Y
+
+    return fn_obj1, fn_obj2
+
+
+# ============================================================================
 # Metric Computation
 # ============================================================================
 

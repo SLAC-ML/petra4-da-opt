@@ -304,10 +304,21 @@ def build_config(checkpoint_dir='checkpoint'):
 
 if __name__ == '__main__':
     import time
+    import argparse
+
+    parser = argparse.ArgumentParser(description='PETRA-4 booster DA optimization')
+    parser.add_argument('--max-loops', type=int, default=None,
+                        help=f'Override MAX_LOOPS (default: {MAX_LOOPS})')
+    parser.add_argument('--checkpoint-dir', type=str, default='checkpoint',
+                        help='Checkpoint directory (default: checkpoint)')
+    args = parser.parse_args()
+
+    if args.max_loops is not None:
+        MAX_LOOPS = args.max_loops
 
     start = time.time()
 
-    config = build_config()
+    config = build_config(checkpoint_dir=args.checkpoint_dir)
     engine = Engine(config)
     engine.run()
 
@@ -316,7 +327,7 @@ if __name__ == '__main__':
 
     # Compute metric: DA area of best feasible solution
     metric = compute_metric(
-        checkpoint_dir='checkpoint',
+        checkpoint_dir=args.checkpoint_dir,
         bounds=BOUNDS,
         npoints=GRID_NPOINTS,
         amplitudes=GRID_AMPLITUDES,
